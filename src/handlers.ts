@@ -5,6 +5,7 @@ import { connect, getNode, listChildren, listSubtree, withClient } from "./db";
 import { HttpError, notFound } from "./errors";
 import { acquireLock, getLockForPath, releaseLock } from "./locks";
 import { encodeHref, parseDestination, parsePath } from "./path";
+import { SCHEMA_STATEMENTS } from "./schema";
 import {
   copyNode,
   deleteNode,
@@ -63,6 +64,33 @@ export async function handleWebDav(
     return withClient(env, async (client) => {
       await client.query("SELECT 1");
       return Response.json({ ok: true, user: user.name, role: user.role });
+    });
+  }
+
+  if (url.pathname === "/.well-known/webdav-init") {
+    requireWrite(user);
+    if (method === "GET") {
+      return new Response(
+        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+          `<title>FakeWebDAV init</title>` +
+          `<h1>FakeWebDAV 初始化</h1>` +
+          `<p>按下按鈕會在 MySQL 裡建立需要的資料表（dav_nodes / dav_chunks / dav_locks / dav_mutex）和根目錄。` +
+          `全部是 IF NOT EXISTS，重複執行不會動到既有資料。</p>` +
+          `<form method="POST"><button type="submit" style="font-size:1.2em;padding:.6em 1.2em">建立資料表</button></form>`,
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      );
+    }
+    if (method !== "POST") throw new HttpError(405, "GET or POST only");
+    return withClient(env, async (client) => {
+      for (const stmt of SCHEMA_STATEMENTS) {
+        await client.query(stmt);
+      }
+      return new Response(
+        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+          `<title>FakeWebDAV init</title><h1>完成</h1>` +
+          `<p>資料表已建立（或原本就存在）。現在可以回去讓 Via 同步了。</p>`,
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      );
     });
   }
   if (url.pathname === "/.well-known/webdav-cleanup") {
