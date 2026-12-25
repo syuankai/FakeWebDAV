@@ -1,0 +1,44 @@
+name = "webdav-hyperdrive"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+# mysql2 needs the Node.js compatibility layer.
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# Hyperdrive binding MUST be named "db" (the code reads env.db).
+# Create it with query caching DISABLED, otherwise PROPFIND / lock checks
+# can read stale data for up to ~60s after a write:
+#   npx wrangler hyperdrive create webdav-db \
+#     --connection-string="mysql://user:pass@host:3306/dbname" \
+#     --caching-disabled
+# Then paste the printed id below.
+[[hyperdrive]]
+binding = "db"
+id = "REPLACE_WITH_YOUR_HYPERDRIVE_ID"
+# For `wrangler dev` against a local MySQL, uncomment:
+# local_connection_string = "mysql://root:root@localhost:3306/webdav"
+
+# Hourly cleanup: expired locks, stale staging uploads, trash past
+# retention, expired files, orphan chunks.
+[triggers]
+crons = ["17 * * * *"]
+
+[vars]
+# Non-secret settings. Passwords go in secrets, NOT here:
+#   npx wrangler secret put WEBDAV_PASSWORD
+WEBDAV_USERNAME = "webdav"
+# Files larger than INLINE_MAX_BYTES are forced into chunks of
+# CHUNK_SIZE_BYTES. Memory use while streaming is roughly one chunk.
+# NOTE: chunks travel hex-encoded (~2x), so MySQL max_allowed_packet
+# must be at least ~3x CHUNK_SIZE_BYTES. Default 4 MiB chunk needs
+# max_allowed_packet >= 16M; 64M (MySQL 8 default) is comfortable.
+CHUNK_SIZE_BYTES = "4194304"
+INLINE_MAX_BYTES = "262144"
+# 0 = unlimited.
+MAX_FILE_SIZE_BYTES = "0"
+STAGING_TTL_HOURS = "6"
+# Deleted files stay recoverable in the DB this long. 0 = hard delete.
+TRASH_RETENTION_DAYS = "7"
+LOCK_DEFAULT_SECONDS = "600"

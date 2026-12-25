@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local development. Never commit the real file.
+WEBDAV_USERNAME=webdav
+WEBDAV_PASSWORD=change-me-please
+# Optional read-only account:
+# WEBDAV_READONLY_USERNAME=reader
+# WEBDAV_READONLY_PASSWORD=change-me-too
+# Optional bearer token for scripts (write access):
+# WEBDAV_BEARER_TOKEN=
