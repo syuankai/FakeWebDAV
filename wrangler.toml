@@ -1,4 +1,4 @@
-name = "webdav-hyperdrive"
+name = "fakewebdav"
 main = "src/index.ts"
 compatibility_date = "2025-09-01"
 # mysql2 needs the Node.js compatibility layer.
@@ -16,7 +16,7 @@ enabled = true
 # Then paste the printed id below.
 [[hyperdrive]]
 binding = "db"
-id = "REPLACE_WITH_YOUR_HYPERDRIVE_ID"
+id = "f9d5d163c72f4b018edd5e4664fc77e6"
 # For `wrangler dev` against a local MySQL, uncomment:
 # local_connection_string = "mysql://root:root@localhost:3306/webdav"
 
